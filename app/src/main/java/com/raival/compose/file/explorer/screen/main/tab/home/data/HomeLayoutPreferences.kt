@@ -12,8 +12,6 @@ object HomeSectionIds {
     const val PINNED_FILES = "pinned_files"
     const val RECYCLE_BIN = "recycle_bin"
     const val JUMP_TO_PATH = "jump_to_path"
-
-    const val SMB_STORAGE = "smb_storage"
 }
 
 fun getDefaultHomeLayout(minimalLayout: Boolean = false) = HomeLayout(
@@ -66,13 +64,6 @@ fun getDefaultHomeLayout(minimalLayout: Boolean = false) = HomeLayout(
             title = globalClass.getString(R.string.jump_to_path),
             isEnabled = !minimalLayout,
             order = 6
-        ),
-        HomeSectionConfig(
-            id = HomeSectionIds.SMB_STORAGE,
-            type = HomeSectionType.SMB_STORAGE,
-            title = globalClass.getString(R.string.smb_storage),
-            isEnabled = true,
-            order = 7
         )
     )
 )
@@ -97,19 +88,8 @@ data class HomeLayout(
                 )
             )
         }
-        // Add SMB Storage if missing
-        if (updatedSections.none { it.id == HomeSectionIds.SMB_STORAGE }) {
-            updatedSections = updatedSections.plus(
-                HomeSectionConfig(
-                    id = HomeSectionIds.SMB_STORAGE,
-                    type = HomeSectionType.SMB_STORAGE,
-                    title = globalClass.getString(R.string.smb_storage),
-                    isEnabled = true,
-                    order = nextOrder++
-                )
-            )
-        }
-        return updatedSections
+        // Drop the legacy SMB Storage section; remote storage now lives in the Storage section
+        return updatedSections.filterNot { it.id == "smb_storage" }
     }
 }
 
@@ -131,5 +111,4 @@ enum class HomeSectionType {
     RECYCLE_BIN,
     JUMP_TO_PATH,
     PINNED_FILES,
-    SMB_STORAGE,
 }

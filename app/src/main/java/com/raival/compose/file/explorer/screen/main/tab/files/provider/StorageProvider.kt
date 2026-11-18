@@ -13,6 +13,7 @@ import com.raival.compose.file.explorer.App.Companion.globalClass
 import com.raival.compose.file.explorer.R
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.ContentHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.LocalFileHolder
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.RemoteStorageHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.RootFileHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.StorageDevice
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileSortingPrefs
@@ -22,6 +23,7 @@ import com.raival.compose.file.explorer.screen.main.tab.files.misc.SortingMethod
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.SortingMethod.SORT_BY_TYPE
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.StorageDeviceType.EXTERNAL_STORAGE
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.StorageDeviceType.INTERNAL_STORAGE
+import com.raival.compose.file.explorer.screen.main.tab.files.misc.StorageDeviceType.REMOTE_STORAGE
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.StorageDeviceType.ROOT
 import com.raival.compose.file.explorer.screen.main.tab.home.holder.RecentFile
 import java.io.File
@@ -58,7 +60,19 @@ object StorageProvider {
 
         storageDevices.add(getRoot(context))
 
+        storageDevices.add(getRemoteStorage(context))
+
         return storageDevices
+    }
+
+    fun getRemoteStorage(context: Context): StorageDevice {
+        return StorageDevice(
+            RemoteStorageHolder(),
+            context.getString(R.string.remote_storage),
+            0L,
+            0L,
+            REMOTE_STORAGE
+        )
     }
 
     fun getRoot(context: Context): StorageDevice {

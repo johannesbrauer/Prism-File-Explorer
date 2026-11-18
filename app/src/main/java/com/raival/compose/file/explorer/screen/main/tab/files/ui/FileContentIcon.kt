@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import com.raival.compose.file.explorer.common.icons.Pdf
 import com.raival.compose.file.explorer.common.icons.PrismIcons
 import com.raival.compose.file.explorer.common.icons.Sql
 import com.raival.compose.file.explorer.common.icons.Vector
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.AddSmbStorageHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.ContentHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileMimeType.apkFileType
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileMimeType.archiveFileType
@@ -61,6 +63,12 @@ data class FileContentIcon(
 
 @Composable
 private fun getContentIcon(content: ContentHolder): FileContentIcon {
+    if (content is AddSmbStorageHolder) return FileContentIcon(
+        icon = Icons.Rounded.Lan,
+        backgroundColor = colorScheme.surfaceVariant,
+        iconColor = colorScheme.onSurfaceVariant
+    )
+
     if (content.isFolder) return FileContentIcon(
         icon = Icons.Rounded.Folder,
         backgroundColor = colorScheme.surfaceVariant,
