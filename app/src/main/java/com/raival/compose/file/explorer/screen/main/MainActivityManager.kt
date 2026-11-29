@@ -26,6 +26,7 @@ import com.raival.compose.file.explorer.screen.main.tab.files.holder.LocalFileHo
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.SMB1FileHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.SMBFileHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.provider.StorageProvider
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SavedSmbConnection
 import com.raival.compose.file.explorer.screen.main.tab.home.HomeTab
 import jcifs.netbios.NbtAddress
 import jcifs.netbios.UniAddress
@@ -696,12 +697,18 @@ class MainActivityManager {
         }
     }
 
-    fun toggleAddSMBDriveDialog(show: Boolean, defaultHost: String = "", defaultPort: String = "") {
+    fun toggleAddSMBDriveDialog(
+        show: Boolean,
+        defaultHost: String = "",
+        defaultPort: String = "",
+        savedConnection: SavedSmbConnection? = null
+    ) {
         _state.update {
             it.copy(
                 showAddSMBDriveDialog = show,
                 smbDefaultHost = defaultHost,
-                smbDefaultPort = defaultPort
+                smbDefaultPort = defaultPort,
+                smbSavedConnection = savedConnection
             )
         }
     }

@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import com.raival.compose.file.explorer.App.Companion.globalClass
 import com.raival.compose.file.explorer.R
 import com.raival.compose.file.explorer.common.ui.Space
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SavedSmbConnection
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbVersion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,20 +63,26 @@ fun AddSMBDriveDialog(
     val context = LocalContext.current
     val mainActivityManager = globalClass.mainActivityManager
     val mainActivityState by mainActivityManager.state.collectAsState()
-    var host by remember { mutableStateOf(mainActivityState.smbDefaultHost) }
-    var portText by remember { mutableStateOf(mainActivityState.smbDefaultPort) }
-    var username by remember { mutableStateOf("") }
+    val savedConnection = mainActivityState.smbSavedConnection
+    var host by remember { mutableStateOf(savedConnection?.host ?: mainActivityState.smbDefaultHost) }
+    var portText by remember { mutableStateOf(savedConnection?.port?.toString() ?: mainActivityState.smbDefaultPort) }
+    var username by remember { mutableStateOf(savedConnection?.username ?: "") }
     var password by remember { mutableStateOf("") }
-    var anonymous by remember { mutableStateOf(false) }
-    var showMore by remember { mutableStateOf(false) }
-    var domain by remember { mutableStateOf("") }
+    var anonymous by remember { mutableStateOf(savedConnection?.anonymous ?: false) }
+    var showMore by remember { mutableStateOf(savedConnection != null) }
+    var domain by remember { mutableStateOf(savedConnection?.domain ?: "") }
 
     val smbAutoText = stringResource(R.string.smb_auto)
     val smb1Text = stringResource(R.string.smb_1)
     val smb2Text = stringResource(R.string.smb_2)
 
-    var smbVersion by remember { mutableStateOf(smbAutoText) }
-    val smbVersions = listOf(smbAutoText, smb1Text, smb2Text)
+    var smbVersion by remember { mutableStateOf(savedConnection?.version ?: SmbVersion.AUTO) }
+    val smbVersions = listOf(SmbVersion.AUTO, SmbVersion.SMB1, SmbVersion.SMB2)
+    val smbVersionLabel = when (smbVersion) {
+        SmbVersion.AUTO -> smbAutoText
+        SmbVersion.SMB1 -> smb1Text
+        SmbVersion.SMB2 -> smb2Text
+    }
 
     var expanded by remember { mutableStateOf(false) }
 
@@ -216,7 +224,7 @@ fun AddSMBDriveDialog(
                         onExpandedChange = { expanded = !expanded }
                     ) {
                         OutlinedTextField(
-                            value = smbVersion,
+                            value = smbVersionLabel,
                             onValueChange = {},
                             readOnly = true,
                             label = { Text(stringResource(R.string.version)) },
@@ -239,7 +247,15 @@ fun AddSMBDriveDialog(
                         ) {
                             smbVersions.forEach { version ->
                                 DropdownMenuItem(
-                                    text = { Text(version) },
+                                    text = {
+                                        Text(
+                                            when (version) {
+                                                SmbVersion.AUTO -> smbAutoText
+                                                SmbVersion.SMB1 -> smb1Text
+                                                SmbVersion.SMB2 -> smb2Text
+                                            }
+                                        )
+                                    },
                                     onClick = {
                                         smbVersion = version
                                         expanded = false
@@ -248,6 +264,41 @@ fun AddSMBDriveDialog(
                             }
                         }
                     }
+                }
+
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val connection = SavedSmbConnection(
+                            host = host.trim(),
+                            port = portText.toIntOrNull(),
+                            username = if (anonymous) "" else username.trim(),
+                            anonymous = anonymous,
+                            domain = domain.trim(),
+                            version = smbVersion
+                        )
+                        globalClass.preferencesManager.saveSmbConnection(
+                            connection = connection,
+                            original = savedConnection
+                        )
+                        mainActivityManager.toggleAddSMBDriveDialog(
+                            show = true,
+                            savedConnection = connection
+                        )
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.smb_connection_saved),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        mainActivityManager.resumeActiveTab()
+                    },
+                    enabled = host.isNotBlank() && (anonymous || username.isNotBlank()),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.save),
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -274,10 +325,10 @@ fun AddSMBDriveDialog(
                                 val smb2Port = portText.toIntOrNull() ?: 445
 
                                 val success = when (smbVersion) {
-                                    smb1Text -> mainActivityManager.addSmb1Drive(host, smb1Port, username, password, anonymous, domain, context)
-                                    smb2Text -> mainActivityManager.addSmbDrive(host, smb2Port, username, password, anonymous, domain, context)
-                                    else -> mainActivityManager.addSmbDrive(host, smb2Port, username, password, anonymous, domain, context)
-                                            || mainActivityManager.addSmb1Drive(host, smb1Port, username, password, anonymous, domain, context)
+                                    SmbVersion.SMB1 -> mainActivityManager.addSmb1Drive(host.trim(), smb1Port, username, password, anonymous, domain, context)
+                                    SmbVersion.SMB2 -> mainActivityManager.addSmbDrive(host.trim(), smb2Port, username, password, anonymous, domain, context)
+                                    SmbVersion.AUTO -> mainActivityManager.addSmbDrive(host.trim(), smb2Port, username, password, anonymous, domain, context)
+                                            || mainActivityManager.addSmb1Drive(host.trim(), smb1Port, username, password, anonymous, domain, context)
                                 }
 
                                 withContext(Dispatchers.Main) {

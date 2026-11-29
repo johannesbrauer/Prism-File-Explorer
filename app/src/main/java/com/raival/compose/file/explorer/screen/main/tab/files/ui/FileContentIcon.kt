@@ -35,6 +35,7 @@ import com.raival.compose.file.explorer.common.icons.Sql
 import com.raival.compose.file.explorer.common.icons.Vector
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.AddSmbStorageHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.ContentHolder
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.SavedSmbConnectionHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileMimeType.apkFileType
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileMimeType.archiveFileType
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileMimeType.audioFileType
@@ -63,7 +64,7 @@ data class FileContentIcon(
 
 @Composable
 private fun getContentIcon(content: ContentHolder): FileContentIcon {
-    if (content is AddSmbStorageHolder) return FileContentIcon(
+    if (content is AddSmbStorageHolder || content is SavedSmbConnectionHolder) return FileContentIcon(
         icon = Icons.Rounded.Lan,
         backgroundColor = colorScheme.surfaceVariant,
         iconColor = colorScheme.onSurfaceVariant

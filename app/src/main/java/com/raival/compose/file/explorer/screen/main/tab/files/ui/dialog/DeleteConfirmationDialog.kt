@@ -20,6 +20,7 @@ import com.raival.compose.file.explorer.R
 import com.raival.compose.file.explorer.common.ui.CheckableText
 import com.raival.compose.file.explorer.common.ui.Space
 import com.raival.compose.file.explorer.screen.main.tab.files.FilesTab
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.SavedSmbConnectionHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.task.CopyTask
 import com.raival.compose.file.explorer.screen.main.tab.files.task.CopyTaskParameters
 import com.raival.compose.file.explorer.screen.main.tab.files.task.DeleteTask
@@ -48,6 +49,10 @@ fun DeleteConfirmationDialog(
         val targetFiles by remember(tab.id, tab.activeFolder.uniquePath) {
             mutableStateOf(tab.selectedFiles.map { it.value }.toList())
         }
+        val savedSmbConnections = targetFiles.filterIsInstance<SavedSmbConnectionHolder>()
+            .map { it.connection }
+        val filesToDelete = targetFiles.filterNot { it is SavedSmbConnectionHolder }
+        val hasNonSavedFiles = filesToDelete.isNotEmpty()
 
         val bottomOptionsBarState = tab.bottomOptionsBarState.collectAsState()
 
@@ -62,14 +67,18 @@ fun DeleteConfirmationDialog(
                             preferencesManager.moveToRecycleBin =
                                 moveToRecycleBin
                         }
-                        tab.scope.launch {
+                        if (savedSmbConnections.isNotEmpty()) {
+                            preferencesManager.deleteSavedSmbConnections(savedSmbConnections)
+                            tab.reloadFiles()
+                        }
+                        if (filesToDelete.isNotEmpty()) tab.scope.launch {
                             if (!bottomOptionsBarState.value.showEmptyRecycleBinButton && moveToRecycleBin) {
                                 globalClass.recycleBinDir.createSubFolder(
                                     System.currentTimeMillis().toString()
                                 ) { newDir ->
                                     if (newDir != null) {
                                         globalClass.taskManager.addTaskAndRun(
-                                            CopyTask(targetFiles, true),
+                                            CopyTask(filesToDelete, true),
                                             CopyTaskParameters(
                                                 newDir
                                             )
@@ -80,7 +89,7 @@ fun DeleteConfirmationDialog(
                                 }
                             } else {
                                 globalClass.taskManager.addTaskAndRun(
-                                    DeleteTask(targetFiles),
+                                    DeleteTask(filesToDelete),
                                     DeleteTaskParameters()
                                 )
                             }
@@ -102,7 +111,7 @@ fun DeleteConfirmationDialog(
                         text = stringResource(id = R.string.delete_confirmation_message)
                     )
 
-                    if (!bottomOptionsBarState.value.showEmptyRecycleBinButton) {
+                    if (!bottomOptionsBarState.value.showEmptyRecycleBinButton && hasNonSavedFiles) {
                         Space(size = 8.dp)
 
                         CheckableText(

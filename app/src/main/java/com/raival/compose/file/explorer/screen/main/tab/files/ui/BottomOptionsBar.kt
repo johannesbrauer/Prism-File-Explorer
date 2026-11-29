@@ -61,11 +61,15 @@ import com.raival.compose.file.explorer.common.block
 import com.raival.compose.file.explorer.common.detectVerticalSwipe
 import com.raival.compose.file.explorer.common.ui.Space
 import com.raival.compose.file.explorer.screen.main.tab.files.FilesTab
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.AddSmbStorageHolder
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.SavedSmbConnectionHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.task.CopyTask
 
 @Composable
 fun BottomOptionsBar(tab: FilesTab) {
     val state = tab.bottomOptionsBarState.collectAsState().value
+    val onlySavedSmbSelected = tab.selectedFiles.isNotEmpty() &&
+            tab.selectedFiles.values.all { it is SavedSmbConnectionHolder }
 
     // ── Share mode: Save here banner ──────────────────────────────────────────
     if (globalClass.isShareMode && globalClass.shareUris.isNotEmpty()) {
@@ -169,7 +173,9 @@ fun BottomOptionsBar(tab: FilesTab) {
                     .block(shape = RectangleShape)
                     .detectVerticalSwipe(
                         onSwipeUp = {
-                            tab.toggleFileOptionsMenu(tab.selectedFiles[tab.selectedFiles.keys.first()]!!)
+                            if (!onlySavedSmbSelected) {
+                                tab.toggleFileOptionsMenu(tab.selectedFiles[tab.selectedFiles.keys.first()]!!)
+                            }
                         }
                     )
             ) {
@@ -188,7 +194,7 @@ fun BottomOptionsBar(tab: FilesTab) {
                 }
 
                 // Cut
-                IconButton(
+                if (!onlySavedSmbSelected) IconButton(
                     modifier = Modifier.weight(1f),
                     onClick = {
                         globalClass.taskManager.addTask(
@@ -204,7 +210,7 @@ fun BottomOptionsBar(tab: FilesTab) {
                 }
 
                 // Copy
-                IconButton(
+                if (!onlySavedSmbSelected) IconButton(
                     modifier = Modifier.weight(1f),
                     onClick = {
                         globalClass.taskManager.addTask(
@@ -220,7 +226,7 @@ fun BottomOptionsBar(tab: FilesTab) {
                 }
 
                 // Rename
-                IconButton(
+                if (!onlySavedSmbSelected) IconButton(
                     modifier = Modifier.weight(1f),
                     onClick = {
                         tab.toggleRenameDialog(true)
@@ -233,7 +239,7 @@ fun BottomOptionsBar(tab: FilesTab) {
                 }
 
                 // Properties
-                IconButton(
+                if (!onlySavedSmbSelected) IconButton(
                     modifier = Modifier.weight(1f),
                     onClick = {
                         tab.toggleFilePropertiesDialog(true)
@@ -284,19 +290,24 @@ fun BottomOptionsBar(tab: FilesTab) {
 
         if (state.showMoreOptionsButton && tab.selectedFiles.isNotEmpty()) {
             BottomOptionsBarButton(Icons.Rounded.SelectAll, stringResource(R.string.select_all)) {
-                if (tab.selectedFiles.size == tab.activeFolderContent.size) {
+                val selectableContent = tab.activeFolderContent.filterNot {
+                    it is AddSmbStorageHolder
+                }
+                if (tab.selectedFiles.size == selectableContent.size) {
                     tab.unselectAllFiles()
                 } else {
                     tab.unselectAllFiles(false)
-                    tab.activeFolderContent.forEach {
+                    selectableContent.forEach {
                         tab.selectedFiles[it.uniquePath] = it
                     }
                     tab.quickReloadFiles()
                 }
             }
 
-            BottomOptionsBarButton(Icons.Rounded.MoreVert, stringResource(R.string.options)) {
-                tab.toggleFileOptionsMenu(tab.selectedFiles[tab.selectedFiles.keys.first()]!!)
+            if (!onlySavedSmbSelected) {
+                BottomOptionsBarButton(Icons.Rounded.MoreVert, stringResource(R.string.options)) {
+                    tab.toggleFileOptionsMenu(tab.selectedFiles[tab.selectedFiles.keys.first()]!!)
+                }
             }
         } else {
             BottomOptionsBarButton(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort)) {

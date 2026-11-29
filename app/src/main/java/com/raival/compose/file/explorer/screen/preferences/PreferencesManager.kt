@@ -18,6 +18,7 @@ import com.raival.compose.file.explorer.screen.main.tab.files.misc.DefaultOpenin
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileSortingPrefs
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.SortingMethod.SORT_BY_NAME
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.ViewConfigs
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SavedSmbConnection
 import com.raival.compose.file.explorer.screen.main.tab.home.data.getDefaultHomeLayout
 import com.raival.compose.file.explorer.screen.preferences.constant.FileItemSize
 import com.raival.compose.file.explorer.screen.preferences.constant.ThemePreference
@@ -158,6 +159,38 @@ class PreferencesManager {
         defaultValue = false,
         getPreferencesKey = { booleanPreferencesKey(it) }
     )
+
+    //---------- Remote Storage -------------//
+    private var savedSmbConnectionsJson by prefMutableState(
+        keyName = "savedSmbConnections",
+        defaultValue = "[]",
+        getPreferencesKey = { stringPreferencesKey(it) }
+    )
+
+    fun getSavedSmbConnections(): List<SavedSmbConnection> {
+        return fromJson<List<SavedSmbConnection>>(savedSmbConnectionsJson) ?: emptyList()
+    }
+
+    fun saveSmbConnection(connection: SavedSmbConnection, original: SavedSmbConnection? = null) {
+        val connections = getSavedSmbConnections().toMutableList()
+        val index = when {
+            original != null -> connections.indexOf(original)
+            else -> connections.indexOf(connection)
+        }
+
+        if (index >= 0) {
+            connections[index] = connection
+        } else {
+            connections.add(connection)
+        }
+
+        savedSmbConnectionsJson = connections.toJson(prettyPrint = false)
+    }
+
+    fun deleteSavedSmbConnections(connectionsToDelete: Collection<SavedSmbConnection>) {
+        val remaining = getSavedSmbConnections().filterNot { it in connectionsToDelete }
+        savedSmbConnectionsJson = remaining.toJson(prettyPrint = false)
+    }
 
     //---------- File Operation -------------//
     var signMergedApkBundleFiles by prefMutableState(

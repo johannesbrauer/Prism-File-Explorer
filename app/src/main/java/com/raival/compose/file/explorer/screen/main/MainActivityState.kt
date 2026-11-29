@@ -6,6 +6,7 @@ import com.raival.compose.file.explorer.R
 import com.raival.compose.file.explorer.common.emptyString
 import com.raival.compose.file.explorer.screen.main.tab.Tab
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.StorageDevice
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SavedSmbConnection
 
 data class MainActivityState(
     val title: String = globalClass.getString(R.string.main_activity_title),
@@ -19,6 +20,7 @@ data class MainActivityState(
     val lanDevices: List<String> = emptyList(),
     val smbDefaultHost: String = "",
     val smbDefaultPort: String = "",
+    val smbSavedConnection: SavedSmbConnection? = null,
     val showSaveEditorFilesDialog: Boolean = false,
     val showStartupTabsDialog: Boolean = false,
     val isSavingFiles: Boolean = false,

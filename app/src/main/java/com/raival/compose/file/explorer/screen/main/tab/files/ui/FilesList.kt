@@ -64,7 +64,9 @@ import com.raival.compose.file.explorer.common.ui.Isolate
 import com.raival.compose.file.explorer.common.ui.Space
 import com.raival.compose.file.explorer.screen.main.tab.files.FilesTab
 import com.raival.compose.file.explorer.screen.main.tab.files.coil.canUseCoil
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.AddSmbStorageHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.ContentHolder
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.SavedSmbConnectionHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileMimeType.imageFileType
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileMimeType.videoFileType
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.ViewConfigs
@@ -654,6 +656,8 @@ private fun handleLongClick(
     item: ContentHolder,
     index: Int
 ) {
+    if (item is AddSmbStorageHolder) return
+
     val preferencesManager = globalClass.preferencesManager
     val isFirstSelection = tab.selectedFiles.isEmpty()
     val isAlreadySelected = tab.selectedFiles.containsKey(currentItemPath)
@@ -661,8 +665,9 @@ private fun handleLongClick(
 
     tab.selectedFiles[currentItemPath] = item
 
-    if ((isFirstSelection && preferencesManager.showFileOptionMenuOnLongClick)
-        || !isNewSelection
+    if ((isFirstSelection && preferencesManager.showFileOptionMenuOnLongClick
+                && item !is SavedSmbConnectionHolder)
+        || (!isNewSelection && item !is SavedSmbConnectionHolder)
     ) {
         tab.toggleFileOptionsMenu(item)
     }
@@ -671,13 +676,17 @@ private fun handleLongClick(
         if (tab.lastSelectedFileIndex >= 0) {
             if (tab.lastSelectedFileIndex > index) {
                 for (i in tab.lastSelectedFileIndex downTo index) {
-                    tab.selectedFiles[tab.activeFolderContent[i].uniquePath] =
-                        tab.activeFolderContent[i]
+                    val content = tab.activeFolderContent[i]
+                    if (content !is AddSmbStorageHolder) {
+                        tab.selectedFiles[content.uniquePath] = content
+                    }
                 }
             } else {
                 for (i in tab.lastSelectedFileIndex..index) {
-                    tab.selectedFiles[tab.activeFolderContent[i].uniquePath] =
-                        tab.activeFolderContent[i]
+                    val content = tab.activeFolderContent[i]
+                    if (content !is AddSmbStorageHolder) {
+                        tab.selectedFiles[content.uniquePath] = content
+                    }
                 }
             }
         }

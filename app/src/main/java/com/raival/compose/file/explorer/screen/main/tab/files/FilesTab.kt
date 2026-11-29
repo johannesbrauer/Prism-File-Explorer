@@ -28,7 +28,9 @@ import com.raival.compose.file.explorer.screen.main.MainActivity
 import com.raival.compose.file.explorer.screen.main.tab.Tab
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.ContentHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.LocalFileHolder
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.RemoteStorageHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.SMBFileHolder
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.SavedSmbConnectionHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.VirtualFileHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.ZipFileHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileListCategory
@@ -437,6 +439,17 @@ class FilesTab(
             }
             // Check each file to see if the source has changed
             if (activeFolderContent.any { (it as LocalFileHolder).hasSourceChanged() }) {
+                reloadFiles()
+                return true
+            }
+        } else if (activeFolder is RemoteStorageHolder) {
+            val newRemoteContent = activeFolder.listContent()
+                .filterIsInstance<SavedSmbConnectionHolder>()
+                .map { it.uniquePath }
+            val currentRemoteContent = activeFolderContent
+                .filterIsInstance<SavedSmbConnectionHolder>()
+                .map { it.uniquePath }
+            if (newRemoteContent.toSet() != currentRemoteContent.toSet()) {
                 reloadFiles()
                 return true
             }
