@@ -27,6 +27,10 @@ import com.raival.compose.file.explorer.screen.main.tab.files.holder.SMB1FileHol
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.SMBFileHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.provider.StorageProvider
 import com.raival.compose.file.explorer.screen.main.tab.files.smb.SavedSmbConnection
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbPasswordResult
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbSavedConnectionManager
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbVersion
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.findFragmentActivity
 import com.raival.compose.file.explorer.screen.main.tab.home.HomeTab
 import jcifs.netbios.NbtAddress
 import jcifs.netbios.UniAddress
@@ -40,6 +44,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStreamReader
 import java.net.ConnectException
@@ -274,6 +279,93 @@ class MainActivityManager {
             openSMB1File(SMB1FileHolder(host, port, username, password, anonymous, domain, ""), context)
         } catch (e: Exception) {
             false
+        }
+    }
+
+    fun openSavedSmbConnection(context: Context, connection: SavedSmbConnection) {
+        val activity = context.findFragmentActivity()
+
+        if (activity == null) {
+            toggleAddSMBDriveDialog(true, savedConnection = connection)
+            return
+        }
+
+        managerScope.launch {
+            val passwordResult = try {
+                SmbSavedConnectionManager.openPassword(activity, connection)
+            } catch (_: Exception) {
+                SmbPasswordResult.Missing
+            }
+
+            when (passwordResult) {
+                is SmbPasswordResult.Success -> {
+                    val success = connectSaved(activity, connection, passwordResult.password)
+
+                    if (!success) withContext(Dispatchers.Main) {
+                        globalClass.showMsg(R.string.cant_connect_smb)
+                        toggleAddSMBDriveDialog(true, savedConnection = connection)
+                    }
+                }
+
+                SmbPasswordResult.Missing -> withContext(Dispatchers.Main) {
+                    toggleAddSMBDriveDialog(true, savedConnection = connection)
+                }
+
+                SmbPasswordResult.Cancelled -> Unit
+
+                SmbPasswordResult.Invalid -> withContext(Dispatchers.Main) {
+                    toggleAddSMBDriveDialog(true, savedConnection = connection)
+                }
+            }
+        }
+    }
+
+    private fun connectSaved(
+        context: Context,
+        connection: SavedSmbConnection,
+        password: String
+    ): Boolean {
+        val smb1Port = connection.port ?: 139
+        val smb2Port = connection.port ?: 445
+
+        return when (connection.version) {
+            SmbVersion.SMB1 -> addSmb1Drive(
+                connection.host,
+                smb1Port,
+                connection.username,
+                password,
+                connection.anonymous,
+                connection.domain,
+                context
+            )
+
+            SmbVersion.SMB2 -> addSmbDrive(
+                connection.host,
+                smb2Port,
+                connection.username,
+                password,
+                connection.anonymous,
+                connection.domain,
+                context
+            )
+
+            SmbVersion.AUTO -> addSmbDrive(
+                connection.host,
+                smb2Port,
+                connection.username,
+                password,
+                connection.anonymous,
+                connection.domain,
+                context
+            ) || addSmb1Drive(
+                connection.host,
+                smb1Port,
+                connection.username,
+                password,
+                connection.anonymous,
+                connection.domain,
+                context
+            )
         }
     }
 

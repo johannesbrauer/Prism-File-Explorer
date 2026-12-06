@@ -26,6 +26,7 @@ import com.raival.compose.file.explorer.screen.preferences.misc.prefDataStore
 import com.raival.compose.file.explorer.screen.preferences.misc.prefMutableState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.util.UUID
 
 class PreferencesManager {
     val singleChoiceDialog = SingleChoiceDialog()
@@ -161,6 +162,12 @@ class PreferencesManager {
     )
 
     //---------- Remote Storage -------------//
+    var smbUseBiometrics by prefMutableState(
+        keyName = "smbUseBiometrics",
+        defaultValue = true,
+        getPreferencesKey = { booleanPreferencesKey(it) }
+    )
+
     private var savedSmbConnectionsJson by prefMutableState(
         keyName = "savedSmbConnections",
         defaultValue = "[]",
@@ -168,27 +175,56 @@ class PreferencesManager {
     )
 
     fun getSavedSmbConnections(): List<SavedSmbConnection> {
-        return fromJson<List<SavedSmbConnection>>(savedSmbConnectionsJson) ?: emptyList()
+        val loaded = fromJson<List<SavedSmbConnection>>(savedSmbConnectionsJson) ?: emptyList()
+        var changed = false
+
+        val normalized = loaded.map { connection ->
+            if (connection.id.isNullOrBlank()) {
+                changed = true
+                connection.copy(id = UUID.randomUUID().toString())
+            } else {
+                connection
+            }
+        }
+
+        if (changed) {
+            savedSmbConnectionsJson = normalized.toJson(prettyPrint = false)
+        }
+
+        return normalized
     }
 
-    fun saveSmbConnection(connection: SavedSmbConnection, original: SavedSmbConnection? = null) {
+    fun saveSmbConnection(
+        connection: SavedSmbConnection,
+        original: SavedSmbConnection? = null
+    ): SavedSmbConnection {
+        val normalized = if (connection.id.isBlank()) {
+            connection.copy(id = UUID.randomUUID().toString())
+        } else {
+            connection
+        }
+
         val connections = getSavedSmbConnections().toMutableList()
         val index = when {
+            original != null && original.id.isNotBlank() ->
+                connections.indexOfFirst { it.id == original.id }
             original != null -> connections.indexOf(original)
-            else -> connections.indexOf(connection)
+            else -> connections.indexOfFirst { it.id == normalized.id }
         }
 
         if (index >= 0) {
-            connections[index] = connection
+            connections[index] = normalized
         } else {
-            connections.add(connection)
+            connections.add(normalized)
         }
 
         savedSmbConnectionsJson = connections.toJson(prettyPrint = false)
+        return normalized
     }
 
     fun deleteSavedSmbConnections(connectionsToDelete: Collection<SavedSmbConnection>) {
-        val remaining = getSavedSmbConnections().filterNot { it in connectionsToDelete }
+        val ids = connectionsToDelete.map { it.id }.filter { it.isNotBlank() }.toSet()
+        val remaining = getSavedSmbConnections().filterNot { it.id in ids }
         savedSmbConnectionsJson = remaining.toJson(prettyPrint = false)
     }
 

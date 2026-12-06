@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +47,9 @@ import com.raival.compose.file.explorer.App.Companion.globalClass
 import com.raival.compose.file.explorer.R
 import com.raival.compose.file.explorer.common.ui.Space
 import com.raival.compose.file.explorer.screen.main.tab.files.smb.SavedSmbConnection
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbSavedConnectionManager
 import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbVersion
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.findFragmentActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,6 +64,7 @@ fun AddSMBDriveDialog(
     if (!show) return
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val mainActivityManager = globalClass.mainActivityManager
     val mainActivityState by mainActivityManager.state.collectAsState()
     val savedConnection = mainActivityState.smbSavedConnection
@@ -269,28 +273,41 @@ fun AddSMBDriveDialog(
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        val connection = SavedSmbConnection(
-                            host = host.trim(),
-                            port = portText.toIntOrNull(),
-                            username = if (anonymous) "" else username.trim(),
-                            anonymous = anonymous,
-                            domain = domain.trim(),
-                            version = smbVersion
-                        )
-                        globalClass.preferencesManager.saveSmbConnection(
-                            connection = connection,
-                            original = savedConnection
-                        )
-                        mainActivityManager.toggleAddSMBDriveDialog(
-                            show = true,
-                            savedConnection = connection
-                        )
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.smb_connection_saved),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        mainActivityManager.resumeActiveTab()
+                        scope.launch {
+                            val connection = SavedSmbConnection(
+                                host = host.trim(),
+                                port = portText.toIntOrNull(),
+                                username = if (anonymous) "" else username.trim(),
+                                anonymous = anonymous,
+                                domain = domain.trim(),
+                                version = smbVersion,
+                                id = savedConnection?.id.orEmpty()
+                            )
+                            val activity = context.findFragmentActivity()
+                            val saved = if (activity != null) {
+                                SmbSavedConnectionManager.save(
+                                    activity = activity,
+                                    connection = connection,
+                                    password = password,
+                                    original = savedConnection
+                                )
+                            } else {
+                                globalClass.preferencesManager.saveSmbConnection(
+                                    connection = connection,
+                                    original = savedConnection
+                                )
+                            }
+                            mainActivityManager.toggleAddSMBDriveDialog(
+                                show = true,
+                                savedConnection = saved
+                            )
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.smb_connection_saved),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            mainActivityManager.resumeActiveTab()
+                        }
                     },
                     enabled = host.isNotBlank() && (anonymous || username.isNotBlank()),
                     shape = RoundedCornerShape(6.dp)

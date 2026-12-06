@@ -21,11 +21,14 @@ import com.raival.compose.file.explorer.common.ui.CheckableText
 import com.raival.compose.file.explorer.common.ui.Space
 import com.raival.compose.file.explorer.screen.main.tab.files.FilesTab
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.SavedSmbConnectionHolder
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbSavedConnectionManager
 import com.raival.compose.file.explorer.screen.main.tab.files.task.CopyTask
 import com.raival.compose.file.explorer.screen.main.tab.files.task.CopyTaskParameters
 import com.raival.compose.file.explorer.screen.main.tab.files.task.DeleteTask
 import com.raival.compose.file.explorer.screen.main.tab.files.task.DeleteTaskParameters
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun DeleteConfirmationDialog(
@@ -69,7 +72,12 @@ fun DeleteConfirmationDialog(
                         }
                         if (savedSmbConnections.isNotEmpty()) {
                             preferencesManager.deleteSavedSmbConnections(savedSmbConnections)
-                            tab.reloadFiles()
+                            tab.scope.launch {
+                                SmbSavedConnectionManager.delete(savedSmbConnections)
+                                withContext(Dispatchers.Main) {
+                                    tab.reloadFiles()
+                                }
+                            }
                         }
                         if (filesToDelete.isNotEmpty()) tab.scope.launch {
                             if (!bottomOptionsBarState.value.showEmptyRecycleBinButton && moveToRecycleBin) {
