@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.raival.compose.file.explorer.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -58,7 +59,7 @@ object SmbAuthPrompt {
                 .setAllowedAuthenticators(SmbAuthCapability.allowedAuthenticators(activity))
                 .apply {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                        setNegativeButtonText("Cancel")
+                        setNegativeButtonText(activity.getString(R.string.cancel))
                     }
                 }
                 .build()

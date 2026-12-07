@@ -311,9 +311,15 @@ class MainActivityManager {
                     toggleAddSMBDriveDialog(true, savedConnection = connection)
                 }
 
+                SmbPasswordResult.Unavailable -> withContext(Dispatchers.Main) {
+                    globalClass.showMsg(R.string.smb_saved_password_unavailable)
+                    toggleAddSMBDriveDialog(true, savedConnection = connection)
+                }
+
                 SmbPasswordResult.Cancelled -> Unit
 
                 SmbPasswordResult.Invalid -> withContext(Dispatchers.Main) {
+                    globalClass.showMsg(R.string.smb_saved_password_invalid)
                     toggleAddSMBDriveDialog(true, savedConnection = connection)
                 }
             }

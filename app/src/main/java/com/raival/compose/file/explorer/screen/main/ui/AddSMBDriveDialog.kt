@@ -47,6 +47,7 @@ import com.raival.compose.file.explorer.App.Companion.globalClass
 import com.raival.compose.file.explorer.R
 import com.raival.compose.file.explorer.common.ui.Space
 import com.raival.compose.file.explorer.screen.main.tab.files.smb.SavedSmbConnection
+import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbSaveResult
 import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbSavedConnectionManager
 import com.raival.compose.file.explorer.screen.main.tab.files.smb.SmbVersion
 import com.raival.compose.file.explorer.screen.main.tab.files.smb.findFragmentActivity
@@ -68,6 +69,7 @@ fun AddSMBDriveDialog(
     val mainActivityManager = globalClass.mainActivityManager
     val mainActivityState by mainActivityManager.state.collectAsState()
     val savedConnection = mainActivityState.smbSavedConnection
+    val isEditing = remember { savedConnection != null }
     var host by remember { mutableStateOf(savedConnection?.host ?: mainActivityState.smbDefaultHost) }
     var portText by remember { mutableStateOf(savedConnection?.port?.toString() ?: mainActivityState.smbDefaultPort) }
     var username by remember { mutableStateOf(savedConnection?.username ?: "") }
@@ -102,7 +104,9 @@ fun AddSMBDriveDialog(
                 Column {
                     Text(
                         modifier = Modifier.fillMaxWidth(),
-                        text = stringResource(R.string.smb_storage),
+                        text = stringResource(
+                            if (isEditing) R.string.edit_smb_storage else R.string.smb_storage
+                        ),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -185,7 +189,12 @@ fun AddSMBDriveDialog(
                         errorIndicatorColor = Color.Transparent
                     ),
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !anonymous
+                    enabled = !anonymous,
+                    supportingText = if (isEditing && !anonymous) {
+                        { Text(stringResource(R.string.smb_password_unchanged_hint)) }
+                    } else {
+                        null
+                    }
                 )
 
                 Row(
@@ -284,7 +293,7 @@ fun AddSMBDriveDialog(
                                 id = savedConnection?.id.orEmpty()
                             )
                             val activity = context.findFragmentActivity()
-                            val saved = if (activity != null) {
+                            val result = if (activity != null) {
                                 SmbSavedConnectionManager.save(
                                     activity = activity,
                                     connection = connection,
@@ -292,18 +301,30 @@ fun AddSMBDriveDialog(
                                     original = savedConnection
                                 )
                             } else {
-                                globalClass.preferencesManager.saveSmbConnection(
-                                    connection = connection,
-                                    original = savedConnection
+                                SmbSaveResult(
+                                    connection = globalClass.preferencesManager.saveSmbConnection(
+                                        connection = connection,
+                                        original = savedConnection
+                                    ),
+                                    passwordStored = false
                                 )
                             }
                             mainActivityManager.toggleAddSMBDriveDialog(
                                 show = true,
-                                savedConnection = saved
+                                savedConnection = result.connection
                             )
+                            val passwordNotStored = !anonymous &&
+                                    password.isNotBlank() &&
+                                    !result.passwordStored
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.smb_connection_saved),
+                                context.getString(
+                                    if (passwordNotStored) {
+                                        R.string.smb_password_not_stored
+                                    } else {
+                                        R.string.smb_connection_saved
+                                    }
+                                ),
                                 Toast.LENGTH_SHORT
                             ).show()
                             mainActivityManager.resumeActiveTab()

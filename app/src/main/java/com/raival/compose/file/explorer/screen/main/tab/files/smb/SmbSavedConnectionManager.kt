@@ -2,12 +2,19 @@ package com.raival.compose.file.explorer.screen.main.tab.files.smb
 
 import androidx.fragment.app.FragmentActivity
 import com.raival.compose.file.explorer.App.Companion.globalClass
+import com.raival.compose.file.explorer.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+data class SmbSaveResult(
+    val connection: SavedSmbConnection,
+    val passwordStored: Boolean
+)
 
 sealed interface SmbPasswordResult {
     data class Success(val password: String) : SmbPasswordResult
     data object Missing : SmbPasswordResult
+    data object Unavailable : SmbPasswordResult
     data object Cancelled : SmbPasswordResult
     data object Invalid : SmbPasswordResult
 }
@@ -18,14 +25,14 @@ object SmbSavedConnectionManager {
         connection: SavedSmbConnection,
         password: String,
         original: SavedSmbConnection?
-    ): SavedSmbConnection {
+    ): SmbSaveResult {
         val saved = globalClass.preferencesManager.saveSmbConnection(connection, original)
-        try {
+        val passwordStored = try {
             savePassword(activity, saved, password)
         } catch (_: Exception) {
-            // Metadata is already saved; the password can be entered again later.
+            false
         }
-        return saved
+        return SmbSaveResult(saved, passwordStored)
     }
 
     suspend fun savePassword(
@@ -53,7 +60,7 @@ object SmbSavedConnectionManager {
             SmbAuthPrompt.authenticate(
                 activity = activity,
                 cipher = cipher,
-                title = "Save SMB password",
+                title = globalClass.getString(R.string.smb_auth_save_title),
                 subtitle = connection.host
             )
         } catch (_: Exception) {
@@ -83,10 +90,6 @@ object SmbSavedConnectionManager {
             return SmbPasswordResult.Success("")
         }
 
-        if (!SmbAuthCapability.canUseSecureStorage(activity)) {
-            return SmbPasswordResult.Missing
-        }
-
         val stored = try {
             SmbSecretStore.get(connection.id)
         } catch (_: Exception) {
@@ -95,6 +98,10 @@ object SmbSavedConnectionManager {
 
         if (stored.isNullOrBlank()) {
             return SmbPasswordResult.Missing
+        }
+
+        if (!SmbAuthCapability.canUseSecureStorage(activity)) {
+            return SmbPasswordResult.Unavailable
         }
 
         val cipher = try {
@@ -108,7 +115,7 @@ object SmbSavedConnectionManager {
             SmbAuthPrompt.authenticate(
                 activity = activity,
                 cipher = cipher,
-                title = "Unlock saved SMB connection",
+                title = globalClass.getString(R.string.smb_auth_unlock_title),
                 subtitle = connection.host
             )
         } catch (_: Exception) {

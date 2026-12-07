@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.raival.compose.file.explorer.screen.main.tab.files.FilesTab
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.LocalFileHolder
+import com.raival.compose.file.explorer.screen.main.tab.files.holder.SavedSmbConnectionHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.ApkPreviewDialog
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.BookmarksDialog
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.CreateNewFileDialog
@@ -20,6 +21,7 @@ import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.FileView
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.ImportPrefsDialog
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.OpenWithAppListDialog
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.RenameDialog
+import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.SavedSmbOptionsDialog
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.SearchDialog
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.TaskConflictDialog
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.dialog.TaskPanel
@@ -106,11 +108,19 @@ fun Dialogs(tab: FilesTab) {
         onDismissRequest = { tab.toggleCompressTaskDialog(null) }
     )
 
-    FileOptionsMenuDialog(
-        show = dialogsState.value.showFileOptionsDialog && tab.targetFile != null,
-        tab = tab,
-        onDismissRequest = { tab.toggleFileOptionsMenu(null, false) }
-    )
+    if (tab.targetFile is SavedSmbConnectionHolder) {
+        SavedSmbOptionsDialog(
+            show = dialogsState.value.showFileOptionsDialog && tab.targetFile != null,
+            tab = tab,
+            onDismissRequest = { tab.toggleFileOptionsMenu(null, false) }
+        )
+    } else {
+        FileOptionsMenuDialog(
+            show = dialogsState.value.showFileOptionsDialog && tab.targetFile != null,
+            tab = tab,
+            onDismissRequest = { tab.toggleFileOptionsMenu(null, false) }
+        )
+    }
 
     FilePropertiesDialog(
         show = dialogsState.value.showFileProperties,

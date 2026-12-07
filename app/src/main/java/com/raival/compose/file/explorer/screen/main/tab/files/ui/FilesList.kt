@@ -665,10 +665,15 @@ private fun handleLongClick(
 
     tab.selectedFiles[currentItemPath] = item
 
-    if ((isFirstSelection && preferencesManager.showFileOptionMenuOnLongClick
-                && item !is SavedSmbConnectionHolder)
-        || (!isNewSelection && item !is SavedSmbConnectionHolder)
-    ) {
+    val onlySavedSmbSelected =
+        tab.selectedFiles.values.all { it is SavedSmbConnectionHolder }
+    val shouldShowOptions = when {
+        item is SavedSmbConnectionHolder -> onlySavedSmbSelected
+        isFirstSelection -> preferencesManager.showFileOptionMenuOnLongClick
+        else -> !isNewSelection
+    }
+
+    if (shouldShowOptions) {
         tab.toggleFileOptionsMenu(item)
     }
 

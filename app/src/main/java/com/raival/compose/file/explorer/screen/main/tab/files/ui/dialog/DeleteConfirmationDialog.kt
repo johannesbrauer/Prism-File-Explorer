@@ -56,6 +56,7 @@ fun DeleteConfirmationDialog(
             .map { it.connection }
         val filesToDelete = targetFiles.filterNot { it is SavedSmbConnectionHolder }
         val hasNonSavedFiles = filesToDelete.isNotEmpty()
+        val onlySavedSmb = savedSmbConnections.isNotEmpty() && !hasNonSavedFiles
 
         val bottomOptionsBarState = tab.bottomOptionsBarState.collectAsState()
 
@@ -112,11 +113,35 @@ fun DeleteConfirmationDialog(
                     }
                 ) { Text(stringResource(R.string.dismiss)) }
             },
-            title = { Text(text = stringResource(R.string.delete_confirmation)) },
+            title = {
+                Text(
+                    text = if (onlySavedSmb) {
+                        stringResource(
+                            if (savedSmbConnections.size > 1) {
+                                R.string.delete_smb_connections_title
+                            } else {
+                                R.string.delete_smb_connection_title
+                            }
+                        )
+                    } else {
+                        stringResource(R.string.delete_confirmation)
+                    }
+                )
+            },
             text = {
                 Column(Modifier.fillMaxWidth()) {
                     Text(
-                        text = stringResource(id = R.string.delete_confirmation_message)
+                        text = if (onlySavedSmb) {
+                            stringResource(
+                                if (savedSmbConnections.size > 1) {
+                                    R.string.delete_smb_connections_message
+                                } else {
+                                    R.string.delete_smb_connection_message
+                                }
+                            )
+                        } else {
+                            stringResource(R.string.delete_confirmation_message)
+                        }
                     )
 
                     if (!bottomOptionsBarState.value.showEmptyRecycleBinButton && hasNonSavedFiles) {

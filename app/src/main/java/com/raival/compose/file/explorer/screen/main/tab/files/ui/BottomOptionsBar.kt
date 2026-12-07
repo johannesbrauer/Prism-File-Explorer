@@ -173,9 +173,9 @@ fun BottomOptionsBar(tab: FilesTab) {
                     .block(shape = RectangleShape)
                     .detectVerticalSwipe(
                         onSwipeUp = {
-                            if (!onlySavedSmbSelected) {
-                                tab.toggleFileOptionsMenu(tab.selectedFiles[tab.selectedFiles.keys.first()]!!)
-                            }
+                            tab.selectedFiles.values
+                                .firstOrNull { it !is SavedSmbConnectionHolder }
+                                ?.let { tab.toggleFileOptionsMenu(it) }
                         }
                     )
             ) {
@@ -306,7 +306,9 @@ fun BottomOptionsBar(tab: FilesTab) {
 
             if (!onlySavedSmbSelected) {
                 BottomOptionsBarButton(Icons.Rounded.MoreVert, stringResource(R.string.options)) {
-                    tab.toggleFileOptionsMenu(tab.selectedFiles[tab.selectedFiles.keys.first()]!!)
+                    tab.selectedFiles.values
+                        .firstOrNull { it !is SavedSmbConnectionHolder }
+                        ?.let { tab.toggleFileOptionsMenu(it) }
                 }
             }
         } else {
